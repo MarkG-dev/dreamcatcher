@@ -1,0 +1,34 @@
+# Core dependencies
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# Database
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
+
+# Device communication
+pyserial>=3.5
+requests>=2.31.0
+
+# Data analysis & visualization
+networkx>=3.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Symbolic analysis
+sympy>=1.12
+
+# Web frontend (if using)
+dash>=2.14.0
+plotly>=5.17.0
+
+# Utilities
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+
+# Development
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=23.7.0
+flake8>=6.1.0
