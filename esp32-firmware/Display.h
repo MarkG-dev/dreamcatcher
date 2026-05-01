@@ -210,15 +210,16 @@ static void _flush() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette
 // ─────────────────────────────────────────────────────────────────────────────
-static const uint16_t CLR_BG     = 0x0000;
-static const uint16_t CLR_WHITE  = 0xFFFF;
-static const uint16_t CLR_DIM    = rgb(55, 55, 65);
-static const uint16_t CLR_ACCENT = rgb(120,100,200);
-static const uint16_t CLR_RED    = rgb(220, 50, 50);
-static const uint16_t CLR_GREEN  = rgb(60, 200, 90);
-static const uint16_t CLR_AMBER  = rgb(240,160, 20);
-static const uint16_t CLR_RING   = rgb(70, 55, 120);
-static const uint16_t CLR_WAVE   = rgb(155,125,255);
+static const uint16_t CLR_BG        = 0x0000;
+static const uint16_t CLR_WHITE     = 0xFFFF;
+static const uint16_t CLR_DIM       = rgb(50, 60, 80);
+static const uint16_t CLR_BLUE_DIM  = rgb(20, 60, 180);
+static const uint16_t CLR_BLUE_MID  = rgb(40, 100, 255);
+static const uint16_t CLR_BLUE_FULL = rgb(80, 160, 255);
+static const uint16_t CLR_WAVE      = rgb(100, 180, 255);
+static const uint16_t CLR_RED       = rgb(220, 50, 50);
+static const uint16_t CLR_GREEN     = rgb(60, 200, 90);
+static const uint16_t CLR_AMBER     = rgb(240, 160, 20);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Waveform ring — 24 radial bars
@@ -262,42 +263,40 @@ namespace Display {
 
   void showBoot() {
     _fillAll(CLR_BG);
-    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 65, CLR_RING);
-    _textC(SCREEN_RADIUS - 16, "dream", CLR_ACCENT, 2);
-    _textC(SCREEN_RADIUS + 6,  "catcher", CLR_DIM,    1);
+    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 65, CLR_BLUE_MID);
+    _textC(SCREEN_RADIUS - 16, "dream", CLR_BLUE_FULL, 2);
+    _textC(SCREEN_RADIUS + 6,  "catcher", CLR_DIM, 1);
     _flush();
   }
 
   void showIdle(const char* timeStr = nullptr) {
     _fillAll(CLR_BG);
-    _circle(SCREEN_RADIUS, SCREEN_RADIUS, 152, CLR_DIM);
-    _circle(SCREEN_RADIUS, SCREEN_RADIUS, 150, CLR_DIM);
-    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 72, CLR_RING);
-    // Simple mic icon
-    _fillRect(SCREEN_RADIUS-8, SCREEN_RADIUS-32, 16, 38, CLR_ACCENT);
-    _hline(SCREEN_RADIUS-14, SCREEN_RADIUS+6, 28, CLR_ACCENT);
-    _vline(SCREEN_RADIUS, SCREEN_RADIUS+6, 12, CLR_ACCENT);
+    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 10, CLR_BLUE_DIM);
     if (timeStr) _textC(SCREEN_RADIUS + 98, timeStr, CLR_DIM, 1);
-    _textC(SCREEN_RADIUS + 118, "tap to record", CLR_DIM, 1);
     _flush();
   }
 
   void showRecordingStart() {
-    _fillAll(CLR_BG);
-    _circle(SCREEN_RADIUS, SCREEN_RADIUS, 152, CLR_RED);
-    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 16, CLR_RED);
-    _textC(SCREEN_RADIUS - 8, "REC", CLR_RED, 2);
-    _flush();
+    for (int frame = 0; frame < 4; frame++) {
+      _fillAll(CLR_BG);
+      int radii[] = {15, 35, 60, 90};
+      uint16_t colors[] = {CLR_BLUE_FULL, CLR_BLUE_MID, CLR_BLUE_DIM, CLR_DIM};
+      for (int i = 0; i <= frame && i < 4; i++) {
+        _circle(SCREEN_RADIUS, SCREEN_RADIUS, radii[i], colors[i]);
+      }
+      _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 12, CLR_BLUE_FULL);
+      _flush();
+      delay(40);
+    }
   }
 
   void showRecording(uint32_t elapsedSec, float* barLevels, uint8_t barCnt) {
     _waveRing(barLevels, barCnt);
-    // Clear centre disc to draw timer
     _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 42, CLR_BG);
-    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 16, CLR_RED);
+    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS, 20, CLR_BLUE_FULL);
     char buf[8];
     snprintf(buf, sizeof(buf), "%02lu:%02lu", elapsedSec/60, elapsedSec%60);
-    _textC(SCREEN_RADIUS + 52, buf, CLR_WHITE, 2);
+    _textC(SCREEN_RADIUS + 52, buf, CLR_WHITE, 1);
     _textC(SCREEN_RADIUS + 122, "tap to stop", CLR_DIM, 1);
     _flush();
   }
@@ -353,11 +352,11 @@ namespace Display {
 
   void showUSBPending() {
     _fillAll(CLR_BG);
-    _circle(SCREEN_RADIUS, SCREEN_RADIUS, 132, CLR_ACCENT);
-    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS - 32, 22, CLR_ACCENT);
-    _vline(SCREEN_RADIUS, SCREEN_RADIUS - 10, 44, CLR_ACCENT);
-    _circle(SCREEN_RADIUS, SCREEN_RADIUS + 34, 8, CLR_ACCENT);
-    _textC(SCREEN_RADIUS + 82, "connect USB", CLR_ACCENT, 1);
+    _circle(SCREEN_RADIUS, SCREEN_RADIUS, 132, CLR_BLUE_MID);
+    _fillCircle(SCREEN_RADIUS, SCREEN_RADIUS - 32, 22, CLR_BLUE_MID);
+    _vline(SCREEN_RADIUS, SCREEN_RADIUS - 10, 44, CLR_BLUE_MID);
+    _circle(SCREEN_RADIUS, SCREEN_RADIUS + 34, 8, CLR_BLUE_MID);
+    _textC(SCREEN_RADIUS + 82, "connect USB", CLR_BLUE_MID, 1);
     _textC(SCREEN_RADIUS + 98, "to send dream", CLR_DIM, 1);
     _flush();
   }

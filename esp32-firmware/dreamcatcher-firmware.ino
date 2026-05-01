@@ -38,33 +38,33 @@
 #include "Audio.h"      // uses ESP_I2S.h
 #include "Network.h"
 #include "USB.h"
+#include "IMU.h"        // motion detection for lift-to-wake
 
 // ─── Power management helpers ─────────────────────────────────────────────────
-// enterDeepSleep() — turns off display backlight, shuts down WiFi radio,
-// configures GPIO4 (touch INT) as EXT0 wakeup source, then sleeps.
-// On wake the ESP32-S3 restarts from setup() — RTC memory could persist state
-// if needed in future but for now a clean boot is fine (tap = intent to record).
-static void enterDeepSleep() {
-  Serial.println("[Power] Entering deep sleep — tap to wake");
+// enterLightSleep() — turns off display, WiFi, then light sleeps with periodic
+// IMU polling. On wakeup, checks if device was lifted. If so, returns to caller
+// (who shows idle). Otherwise, goes back to sleep.
+static void enterLightSleep() {
+  Serial.println("[Power] Entering light sleep — pick up to wake");
   Serial.flush();
 
-  // 1. Backlight off
   Display::setBrightness(0);
-  delay(80);
-
-  // 2. WiFi off (saves ~100–200mA)
+  delay(50);
   Network::disconnect();
 
-  // 3. Configure EXT0 wakeup: GPIO4 (TOUCH_INT) goes LOW on tap
+  // Light sleep: wake every 500ms to check IMU, also wake on touch tap
+  esp_sleep_enable_timer_wakeup(IMU_SLEEP_POLL_US);
   esp_sleep_enable_ext0_wakeup((gpio_num_t)SLEEP_WAKEUP_PIN, SLEEP_WAKEUP_LEVEL);
+  esp_light_sleep_start();
 
-  // 4. Sleep — CPU + radios power down, only RTC domain + GPIO remain active
-  esp_deep_sleep_start();
+  // After wakeup: check if it was a real lift or just a timer tick
+  IMU::update();
 }
 
 // ─── State machine ────────────────────────────────────────────────────────────
 enum class State {
   BOOT,
+  SLEEPING,
   IDLE,
   RECORDING,
   UPLOADING,
@@ -91,8 +91,13 @@ void enterState(State s) {
   gStateEnterMs = millis();
 
   switch (s) {
+    case State::SLEEPING:
+      // Handled in loop, no display update needed here
+      break;
+
     case State::IDLE:
       Display::showIdle(Network::getTimeDisplay().c_str());
+      Display::setBrightness(BACKLIGHT_ACTIVE_PCT);
       break;
 
     case State::RECORDING:
@@ -164,6 +169,14 @@ void setup() {
   }
   Serial.println("[Boot] Audio ready");
 
+  // IMU — for motion detection / lift-to-wake
+  if (!IMU::begin()) {
+    gLastError = "IMU failed";
+    enterState(State::ERROR);
+    return;
+  }
+  Serial.println("[Boot] IMU ready");
+
   // WiFi — show connecting briefly
   Display::showConnecting();
   gWiFiOK = Network::connect();
@@ -174,8 +187,8 @@ void setup() {
   USB::begin();
   Serial.println("[Boot] USB CDC ready");
 
-  enterState(State::IDLE);
-  Serial.println("[Boot] Ready");
+  enterState(State::SLEEPING);
+  Serial.println("[Boot] Ready — sleeping, pick up to wake");
 }
 
 // ─── loop ─────────────────────────────────────────────────────────────────────
@@ -189,17 +202,14 @@ void loop() {
     case State::IDLE: {
       uint32_t idleMs = now - gStateEnterMs;
 
-      // Refresh clock display every ~30s
-      if (now % 30000 < 120) {
-        Display::showIdle(Network::getTimeDisplay().c_str());
+      // Return to sleep after AWAKE_TIMEOUT_MS of no interaction
+      if (idleMs > AWAKE_TIMEOUT_MS && !Audio::hasData()) {
+        enterState(State::SLEEPING);
+        break;
       }
       // Dim backlight after IDLE_DIM_AFTER_MS
       if (idleMs > IDLE_DIM_AFTER_MS) {
         Display::setBrightness(BACKLIGHT_DIM_PCT);
-      }
-      // Deep sleep after IDLE_SLEEP_AFTER_MS (only if no unsent dream)
-      if (idleMs > IDLE_SLEEP_AFTER_MS && !Audio::hasData()) {
-        enterDeepSleep();  // does not return
       }
       if (tapped) {
         Display::setBrightness(BACKLIGHT_ACTIVE_PCT);
@@ -210,6 +220,22 @@ void loop() {
         gWiFiOK = true;
         Network::syncTime();
       }
+      break;
+    }
+
+    // ── SLEEPING ──────────────────────────────────────────────────────────────
+    case State::SLEEPING: {
+      // Light sleep with periodic IMU polling for lift detection
+      enterLightSleep();
+
+      // After wakeup, check if lifted or tapped
+      IMU::update();
+      if (IMU::isLifted() || Touch::isTapped()) {
+        // Device was lifted or tapped, wake up
+        Serial.println("[Sleep] Wakeup: motion/tap detected");
+        enterState(State::IDLE);
+      }
+      // Otherwise stay in SLEEPING and loop back to enter light sleep again
       break;
     }
 

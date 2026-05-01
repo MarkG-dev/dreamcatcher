@@ -70,6 +70,9 @@
 
 // ─── IMU (QMI8658 on shared I2C) ─────────────────────────────────────────────
 #define IMU_I2C_ADDR       0x6A
+#define IMU_LIFT_THRESHOLD 0.25f                 // g (acceleration delta to detect lift)
+#define IMU_SLEEP_POLL_US  500000                // light sleep: poll every 500ms
+#define AWAKE_TIMEOUT_MS   30000                 // return to sleep after 30s no interaction
 
 // ─── RTC (PCF85063 on shared I2C) ────────────────────────────────────────────
 #define RTC_INT_PIN        9
@@ -79,7 +82,7 @@
 #define SUCCESS_DISPLAY_MS 2000
 #define ERROR_DISPLAY_MS   3000
 #define IDLE_DIM_AFTER_MS  20000                 // dim backlight after 20s idle
-#define IDLE_SLEEP_AFTER_MS 120000               // deep sleep after 2 min idle (no pending dream)
+#define IDLE_SLEEP_AFTER_MS 120000               // transition to light sleep after 2 min
 
 // ─── Power management ────────────────────────────────────────────────────────
 // The SPD2010 touch controller generates an interrupt on GPIO4 (via TCA9554).
@@ -90,13 +93,15 @@
 #define BACKLIGHT_ACTIVE_PCT    80               // backlight % when active
 
 // ─── Colors (RGB565) ─────────────────────────────────────────────────────────
-#define COLOR_BG           0x0008                // near-black
-#define COLOR_ACCENT       0xF7BE                // warm gold
-#define COLOR_RECORD       0xF800                // red
+#define COLOR_BG           0x0000                // black
+#define COLOR_BLUE_DIM     0x001C                // dim blue (resting dot)
+#define COLOR_BLUE_MID     0x041F                // mid blue (wake state)
+#define COLOR_BLUE_FULL    0x05FF                // bright blue (recording)
+#define COLOR_WAVE_BLUE    0x04FF                // waveform bars
 #define COLOR_SUCCESS      0x07E0                // green
 #define COLOR_ERROR        0xF800                // red
 #define COLOR_TEXT         0xFFFF                // white
-#define COLOR_DIM          0x39C7                // grey
+#define COLOR_DIM          0x2965                // dim grey/blue
 
 // ─── USB CDC ─────────────────────────────────────────────────────────────────
 #define USB_MAGIC_BYTES    "DREAM"
