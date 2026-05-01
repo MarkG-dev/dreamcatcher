@@ -25,12 +25,19 @@ dreamcatcher/
 │   │   └── ui/         # Dashboard/interface
 │   ├── tests/          # Unit tests
 │   └── requirements.txt
+├── hardware/           # Physical hardware design
+│   ├── 3d-design/      # Blender 3D models
+│   │   ├── blender/    # .blend project files
+│   │   ├── exports/    # STL and GLTF exports
+│   │   └── specs/      # Component dimensions and specs
+│   └── README.md       # Hardware design workflow
 └── docs/               # Documentation
 ```
 
-## Development Branch
+## Development Branches
 
-All work should be done on: `claude/dreamcatcher-esp32-app-ubh8G`
+- Firmware/App: `claude/dreamcatcher-esp32-app-ubh8G`
+- Hardware/Blender: `claude/setup-blender-workflow-GRztF`
 
 ## Getting Started
 
@@ -45,7 +52,21 @@ All work should be done on: `claude/dreamcatcher-esp32-app-ubh8G`
 3. Install dependencies: `pip install -r app/requirements.txt`
 4. Run: `python app/src/main.py`
 
+### For Hardware Design (Blender)
+1. Open `hardware/3d-design/blender/dreamcatcher-shell.blend` in Blender 3.0+
+2. Reference component dimensions from `hardware/specs/components.md`
+3. Design shell with moon-shaped cutout for Waveshare display access
+4. Export to STL for 3D printing: File → Export As → dreamcatcher-shell.stl
+5. Export to GLTF for visualization: File → Export As → dreamcatcher-shell.gltf
+
 ## Key Features to Implement
+
+### Hardware Design
+- Flat bedside table enclosure for Waveshare 1.46" display
+- Moon-shaped cutout for touch screen access
+- Component mounting (ESP32, battery, USB-C)
+- Non-slip base for table stability
+- 3D printable design (Blender → STL export)
 
 ### ESP32 Firmware
 - Display initialization and UI on Waveshare 1.46"
